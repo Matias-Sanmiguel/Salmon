@@ -56,7 +56,7 @@ fn invalid_definition_exits_one_with_a_positioned_error() {
     assert!(stderr.contains("invalid.salmon:4:9: error[SEM004]"));
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "macos")))]
 #[test]
 fn positioned_error_preserves_a_non_utf8_unix_filename() {
     use std::ffi::OsString;
@@ -91,4 +91,22 @@ fn usage_and_io_failures_exit_two() {
         .output()
         .unwrap();
     assert_eq!(missing.status.code(), Some(2));
+}
+
+// APFS rejects invalid UTF-8 filenames. Exercise a legal Unicode path on
+// every platform and retain the byte-oriented test where supported.
+#[test]
+fn diagnostic_preserves_unicode_filename_with_spaces() {
+    let name = format!("máquina inválida {}.salmon", std::process::id());
+    let path = std::env::temp_dir().join(&name);
+    std::fs::write(&path, include_bytes!("fixtures/invalid.salmon")).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_salmon"))
+        .arg("check")
+        .arg(&path)
+        .output()
+        .unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains(&format!("{name}:4:9: error[SEM004]")));
 }
