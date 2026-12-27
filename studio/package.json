@@ -1,0 +1,6 @@
+{
+  "name": "salmon-studio-tests",
+  "private": true,
+  "scripts": { "test": "cd .. && node studio/test.cjs && node studio/test.cjs webkit" },
+  "devDependencies": { "playwright": "1.64.1" }
+}

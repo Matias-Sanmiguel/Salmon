@@ -1,6 +1,6 @@
 [package]
 name = "salmon-cli"
-version = "0.1.0"
+version = "1.0.0-rc.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -10,4 +10,5 @@ name = "salmon"
 path = "src/main.rs"
 
 [dependencies]
-salmon-lang = { path = "../salmon-lang" }
+salmon-lang = { version = "=1.0.0-rc.1", path = "../salmon-lang" }
+serde_json = "1"

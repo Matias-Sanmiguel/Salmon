@@ -34,6 +34,9 @@ pub(crate) fn lex(source: &str) -> (Vec<Token>, Vec<Diagnostic>) {
     let mut index = 0;
 
     while index < source.len() {
+        if diagnostics.len() >= 64 {
+            break;
+        }
         let rest = &source[index..];
         let Some(character) = rest.chars().next() else {
             break;

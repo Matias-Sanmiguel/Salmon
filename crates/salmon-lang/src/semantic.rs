@@ -109,11 +109,23 @@ impl Analysis {
         self.add_state(&state);
 
         for transition in transitions {
+            if state.value.len() > 256 {
+                self.diagnostics.push(Diagnostic::error(
+                    "LIM001",
+                    "state identifier exceeds 256 bytes",
+                    state.span,
+                ));
+                return;
+            }
             let input = match transition.input.value {
                 AstInput::Symbol(symbol) => Some(symbol),
                 AstInput::Epsilon => None,
             };
-            let input_label = input.as_deref().unwrap_or("eps");
+            let input_label = match input.as_deref() {
+                Some("eps") => "\"eps\"",
+                Some(s) => s,
+                None => "eps",
+            };
             let key = (state.value.clone(), input.clone());
             if !self.transition_set.insert(key) {
                 self.diagnostics.push(Diagnostic::error(
@@ -266,6 +278,17 @@ impl Analysis {
 
         for state in &self.states {
             for symbol in &self.alphabet {
+                if state.len() + symbol.len() > 4096 {
+                    self.diagnostics.push(Diagnostic::error(
+                        "LIM001",
+                        "transition key exceeds 4096 bytes",
+                        self.state_spans[state],
+                    ));
+                    return;
+                }
+                if self.diagnostics.len() >= 64 {
+                    return;
+                }
                 let key = (state.clone(), symbol.clone());
                 if !deterministic.contains(&key) && !nondeterministic.contains(&key) {
                     self.diagnostics.push(Diagnostic::error(

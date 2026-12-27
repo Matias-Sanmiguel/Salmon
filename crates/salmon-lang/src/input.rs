@@ -1,10 +1,10 @@
 use std::error::Error;
 use std::fmt;
 
-use salmon_lang::Symbol;
+use crate::Symbol;
 
 #[derive(Debug)]
-pub(crate) struct InputError(String);
+pub struct InputError(String);
 
 impl fmt::Display for InputError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -14,7 +14,7 @@ impl fmt::Display for InputError {
 
 impl Error for InputError {}
 
-pub(crate) fn parse_input(input: &str, alphabet: &[Symbol]) -> Result<Vec<Symbol>, InputError> {
+pub fn parse_input(input: &str, alphabet: &[Symbol]) -> Result<Vec<Symbol>, InputError> {
     if alphabet.iter().all(|symbol| symbol.0.chars().count() == 1)
         && !input
             .chars()
@@ -78,7 +78,7 @@ pub(crate) fn parse_input(input: &str, alphabet: &[Symbol]) -> Result<Vec<Symbol
 #[cfg(test)]
 mod tests {
     use super::parse_input;
-    use salmon_lang::Symbol;
+    use crate::Symbol;
 
     fn symbols(values: &[&str]) -> Vec<Symbol> {
         values.iter().map(|value| Symbol((*value).into())).collect()

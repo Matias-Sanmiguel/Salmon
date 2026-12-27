@@ -121,6 +121,18 @@ impl<'a> Parser<'a> {
         self.advance();
         self.expect("`:`", |kind| matches!(kind, TokenKind::Colon))?;
 
+        self.skip_newlines();
+        if matches!(self.current().kind, TokenKind::LeftBracket) {
+            self.advance();
+            let end = self
+                .expect("`]`", |kind| matches!(kind, TokenKind::RightBracket))?
+                .span
+                .end;
+            return Some(AstItem::Alphabet {
+                symbols: vec![],
+                span: Span::new(start, end),
+            });
+        }
         let mut symbols = vec![self.parse_symbol("an alphabet symbol")?];
         self.skip_newlines();
         while matches!(self.current().kind, TokenKind::Comma) {
@@ -151,6 +163,18 @@ impl<'a> Parser<'a> {
         self.advance();
         self.expect("`:`", |kind| matches!(kind, TokenKind::Colon))?;
 
+        self.skip_newlines();
+        if matches!(self.current().kind, TokenKind::LeftBracket) {
+            self.advance();
+            let end = self
+                .expect("`]`", |kind| matches!(kind, TokenKind::RightBracket))?
+                .span
+                .end;
+            return Some(AstItem::Final {
+                states: vec![],
+                span: Span::new(start, end),
+            });
+        }
         let mut states = vec![self.parse_identifier("a final state")?];
         self.skip_newlines();
         while matches!(self.current().kind, TokenKind::Comma) {
@@ -169,6 +193,19 @@ impl<'a> Parser<'a> {
         let name = self.parse_identifier("a state name")?;
         self.expect("`:`", |kind| matches!(kind, TokenKind::Colon))?;
 
+        self.skip_newlines();
+        if matches!(self.current().kind, TokenKind::LeftBracket) {
+            self.advance();
+            let end = self
+                .expect("`]`", |kind| matches!(kind, TokenKind::RightBracket))?
+                .span
+                .end;
+            return Some(AstItem::State(AstState {
+                span: Span::new(name.span.start, end),
+                name,
+                transitions: vec![],
+            }));
+        }
         let mut transitions = vec![self.parse_transition()?];
         self.skip_newlines();
         while matches!(self.current().kind, TokenKind::Comma) {
@@ -221,6 +258,10 @@ impl<'a> Parser<'a> {
         }
 
         self.advance();
+        if self.destination_list_is_unclosed() {
+            self.error("SYN002", "unclosed `[`", self.current().span);
+            return None;
+        }
         let mut destinations = vec![self.parse_identifier("a destination state")?];
         loop {
             self.skip_newlines();

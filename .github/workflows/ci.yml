@@ -2,6 +2,8 @@ name: Rust checks
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -11,10 +13,10 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Install declared minimum Rust version
         run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
       - name: Check formatting
@@ -25,3 +27,37 @@ jobs:
         run: cargo +1.88.0 test --workspace --locked
       - name: Build documentation
         run: cargo +1.88.0 doc --workspace --no-deps --locked
+      - name: Package and test extracted CLI
+        shell: bash
+        run: |
+          rustup default 1.88.0
+          cargo build --workspace --release --locked
+          if [[ "$RUNNER_OS" == Windows ]]; then python scripts/package.py; else python3 scripts/package.py; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cli-${{ matrix.os }}
+          path: target/salmon-*.zip*
+          if-no-files-found: error
+
+  studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+      - run: |
+          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.88.0
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          cargo build --locked
+          bash scripts/studio.sh
+          npm ci --prefix studio --ignore-scripts
+          studio/node_modules/.bin/playwright install --with-deps chromium webkit
+          npm test --prefix studio
+          python3 scripts/package.py --studio
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: studio
+          path: target/salmon-*.zip*
+          if-no-files-found: error

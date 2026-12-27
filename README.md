@@ -1,142 +1,119 @@
 # Salmon
 
+[![Rust checks](https://github.com/Matias-Sanmiguel/Salmon/actions/workflows/ci.yml/badge.svg)](https://github.com/Matias-Sanmiguel/Salmon/actions/workflows/ci.yml)
+[DSL 1.0](docs/language-spec-1.0.md) · [Manual en español](docs/user-manual.md) · [Rust API](docs/api.md) · [Contributing](CONTRIBUTING.md)
+
 **Super Automata Language for Modeling, Operations, and Notation**
 
-Salmon is a compact declarative language for describing, validating, and
-simulating finite automata.
+Write a finite automaton in a text file. Check its definition, then test words
+from a terminal or call the same simulator from Rust.
 
-## Documentation
+**En español.** Definí un autómata finito, validá sus transiciones y probá
+palabras desde la terminal. El [tutorial](docs/user-manual.md) explica paso a
+paso por qué una palabra se acepta o se rechaza.
 
-- [User manual (Spanish)](docs/user-manual.md)
-- [Class diagram](docs/diagrams/class-diagram.drawio)
-- [Architecture diagram](docs/diagrams/architecture.drawio)
-- [Language specification](docs/superpowers/specs/2026-09-02-salmon-language-design.md)
-- [MVP implementation plan](docs/superpowers/plans/2026-09-02-salmon-language-mvp.md)
+## Run your first machine
 
-## Quick start
-
-This deterministic finite automaton accepts strings that end in `ab`:
+How many ones are in `101`? The machine in [examples/dfa.salmon](examples/dfa.salmon)
+only needs to remember whether the count is even or odd.
 
 ```salmon
-dfa ends_with_ab {
-    initial: q0
-    final: q2
+dfa even_ones {
+    alphabet: "0", "1"
+    initial: even
+    final: even
 
-    q0: a=q1, b=q0
-    q1: a=q1, b=q2
-    q2: a=q1, b=q0
+    even: "0"=even, "1"=odd
+    odd: "0"=odd, "1"=even
 }
 ```
 
-Build the workspace with Cargo:
+Install [Rust 1.88+ and Cargo](https://rustup.rs/). From the repository root,
+run these commands in a terminal. Nothing is installed globally.
 
-```bash
-cargo build
+```sh
+cargo build --workspace --locked
+cargo run -q -p salmon-cli -- check examples/dfa.salmon
+cargo run -q -p salmon-cli -- run examples/dfa.salmon 101
 ```
 
-To install or update the `salmon` command from this checkout:
+A successful check is silent. The last command prints `OK`. The first
+`1` takes the machine to `odd`, the zero changes nothing, and the last
+`1` returns it to the accepting state.
 
-```bash
-cargo install --path crates/salmon-cli --force
-salmon run examples/dfa.salmon
+```mermaid
+stateDiagram-v2
+    [*] --> even
+    even --> even: 0
+    even --> odd: 1
+    odd --> odd: 0
+    odd --> even: 1
+    even --> [*]
 ```
 
-Run these commands from the repository root. If `salmon` is not found, ensure
-Cargo's binary directory (usually `~/.cargo/bin`) is on your `PATH`, or use
-the `cargo run` commands below.
-
-Salmon requires Rust 1.88 or newer. Install Rust and Cargo with
-[rustup](https://rustup.rs/) before building.
-
-Save an automaton in a `.salmon` file, then validate it:
-
-```bash
-cargo run -p salmon-cli -- check path/to/machine.salmon
-```
-
-Run one word and print its result:
-
-```bash
-cargo run -p salmon-cli -- run examples/dfa.salmon 11
-# OK
-```
-
-Omit the word to start an interactive session. Enter one word per line and use
-`:quit` to leave:
+Leave out the word for an interactive session. A blank line tests the empty word.
 
 ```text
-$ cargo run -p salmon-cli -- run examples/dfa.salmon
+$ cargo run -q -p salmon-cli -- run examples/dfa.salmon
 Salmon — even_ones
-> 11
+> 101
 OK
-> 1
+> 10
 NOT
+>
+OK
 > :quit
 ```
 
-### Input notation and results
+## Install the command
 
-When every alphabet symbol is one character, compact input such as `baba` is
-read one Unicode character at a time. Otherwise input is whitespace-separated:
-`open close` is two symbols, and `open "end marker"` quotes a symbol containing
-spaces. Quoted notation also works with single-character alphabets.
+From the checkout, use `cargo install --locked --path crates/salmon-cli`.
+Cargo places the executable in its bin directory. The workspace declares
+Rust 1.88 as its minimum. See the [CI matrix](.github/workflows/ci.yml) for tested systems.
 
-A mixed alphabet such as `a, "ab"` always uses tokenized input: `ab` denotes
-the single symbol `ab`, while `a ab` denotes two symbols. A blank line in an
-interactive session is the empty word; in one-shot mode pass an empty shell
-argument (`''`). In one-shot mode, wrap a complete tokenized word containing
-spaces as one shell argument, for example `'open "end marker"'`. Exact
-unquoted `:quit` ends an interactive session, while `":quit"` is an ordinary
-quoted symbol.
-
-One-shot simulation prints `OK` and exits `0` for an accepted word, or prints
-`NOT` and exits `1` for a rejected word. Malformed input prints
-`ERROR: <message>` to standard error and exits `2`. Invalid command usage,
-unreadable files, invalid automata, non-Unicode input, and interactive I/O
-failures also exit `2`. Interactive input errors print `ERROR` and the session
-continues; `:quit` and end-of-file exit `0`.
-
-The repository examples have these executable results:
-
-| Automaton | Accepted (`OK`) | Rejected (`NOT`) |
+| Platform | Build prerequisites | Run the local build |
 | --- | --- | --- |
-| `examples/dfa.salmon` | empty word, `11` | `1` |
-| `examples/nfa.salmon` | `ab`, `baba` | `aaa` |
-| `examples/enfa.salmon` | `a`, `aa` | empty word |
+| Linux | Rust and a C linker | `./target/debug/salmon check examples/dfa.salmon` |
+| macOS | Rust and Xcode Command Line Tools | `./target/debug/salmon check examples/dfa.salmon` |
+| Windows | Rust MSVC and Visual Studio C++ Build Tools | `.\target\debug\salmon.exe check examples/dfa.salmon` |
 
-## Language overview
+## Pick a machine
 
-A Salmon file contains one automaton declaration. Its kind is one of:
+| Kind | Transition rule | Try it |
+| --- | --- | --- |
+| DFA | One destination per state and symbol | [Even number of ones](examples/dfa.salmon) |
+| NFA | Missing edges and multiple destinations allowed | [Contains ab](examples/nfa.salmon) |
+| ε-NFA | Also follows edges without consuming input | [One or more a](examples/enfa.salmon) |
 
-- `dfa` for a deterministic finite automaton;
-- `nfa` for a nondeterministic finite automaton; or
-- `enfa` for an NFA that also permits epsilon transitions.
+`salmon check FILE` exits with 0 for a valid model, 1 for an invalid model
+and 2 for usage or read errors. `salmon run FILE WORD` returns 0 for `OK`,
+1 for `NOT` and 2 for errors, including invalid models. Unknown symbols
+reject the word. A resource limit during simulation returns 3 (inconclusive). Pass the whole word as one argument. The [CLI guide](docs/cli.md)
+covers multi-character tokens, quoting, Unicode and shell differences.
 
-Declarations are compact: whitespace and line breaks are optional, so the
-following is valid:
+## Offline studio
 
-```salmon
-nfa choice { initial: start final: left, right start: a=[left, right] }
+Open `Salmon.html` from the release bundle in a modern browser. Pick an
+example, enter a word and use **Paso →** to inspect the next active states.
+The Rust engine runs in a local Web Worker. No server or account is required.
+See [Studio and CLI](docs/studio.md) for controls, limits and build instructions.
+
+## Transform a machine
+
+After installation, try these commands in a scratch directory containing
+the examples. Redirection overwrites its destination, so use fresh filenames.
+
+```sh
+salmon determinize examples/nfa.salmon > subset.salmon
+salmon minimize subset.salmon > compact.salmon
+salmon trace compact.salmon baba
 ```
 
-States are introduced by their use. Input symbols may be identifiers or quoted
-strings. The optional `alphabet` declaration lists permitted input symbols; if
-it is omitted, Salmon infers the alphabet from transitions in first-appearance
-order. The reserved `eps` symbol represents an epsilon transition and is never
-part of the alphabet. It is allowed only in `enfa` declarations.
+## Project status
 
-```salmon
-enfa shortcut {
-    alphabet: a, b
-    initial: q0
-    final: q1
-    q0: eps=q1, a=q0
-    q1: b=q1
-}
-```
+1.0.0-rc.1 is a local release candidate for finite automata. It includes the
+visual simulator, a Rust API, JSON interchange and four transformations.
+Regex, graph editing, pushdown and Turing machines remain on the
+[roadmap](https://github.com/Matias-Sanmiguel/Salmon/issues/1).
 
-## Scope
-
-This MVP validates finite-automaton definitions and simulates input words.
-Transformations (including determinization and minimization), regex conversion,
-and a UI remain future work.
+[MIT license](LICENSE) · [Changes](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Release checklist](docs/release.md) · [V1 scope](docs/estado-v1.md)

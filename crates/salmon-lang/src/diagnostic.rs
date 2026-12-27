@@ -1,17 +1,23 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+/// Half-open byte range in the original UTF-8 source.
 pub struct Span {
+    /// First byte of the range.
     pub start: usize,
+    /// First byte after the range.
     pub end: usize,
 }
 
 impl Span {
+    /// Create a span without validating offsets against a source.
     pub const fn new(start: usize, end: usize) -> Self {
         Self { start, end }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+/// Diagnostic severity.
 pub enum Severity {
+    /// The model cannot be built.
     Error,
 }
 
@@ -23,15 +29,21 @@ impl Severity {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq, Eq)]
+/// A single source-level problem.
 pub struct Diagnostic {
+    /// Category such as SEM006 for an incomplete DFA.
     pub code: &'static str,
+    /// Human-readable explanation.
     pub message: String,
+    /// Severity of this diagnostic.
     pub severity: Severity,
+    /// Location relative to the original input.
     pub span: Span,
 }
 
 impl Diagnostic {
+    /// Build an error diagnostic for a source span.
     pub fn error(code: &'static str, message: impl Into<String>, span: Span) -> Self {
         Self {
             code,
@@ -42,6 +54,7 @@ impl Diagnostic {
     }
 }
 
+/// Render a diagnostic with one-based line and Unicode scalar column numbers.
 pub fn render_diagnostic(source_name: &str, source: &str, diagnostic: &Diagnostic) -> String {
     let start = previous_character_boundary(source, diagnostic.span.start);
     let prefix = &source[..start];

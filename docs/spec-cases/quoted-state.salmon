@@ -1,0 +1,4 @@
+nfa quoted_state {
+    initial: "q0"
+    final: q1
+}

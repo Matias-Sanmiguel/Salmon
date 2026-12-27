@@ -1,0 +1,5 @@
+nfa café {
+    initial: début
+    final: fin
+    début: été=fin // commentaire
+}

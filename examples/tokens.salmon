@@ -1,0 +1,7 @@
+// Dos símbolos. La segunda etiqueta contiene un espacio.
+nfa door {
+    initial: closed
+    final: done
+    closed: open=reading
+    reading: "end marker"=done
+}

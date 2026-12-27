@@ -1,0 +1,7 @@
+// La palabra vacía pasa por eps. La palabra eps consume un símbolo.
+enfa shortcut {
+    initial: start
+    final: done
+    start: eps=done, "eps"=done
+    done: eps=start
+}

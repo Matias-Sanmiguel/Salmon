@@ -1,0 +1,4 @@
+nfa missing_final {
+    initial: q0
+    q0: a=q1
+}

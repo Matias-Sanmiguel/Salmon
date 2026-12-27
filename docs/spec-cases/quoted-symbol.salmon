@@ -1,0 +1,6 @@
+nfa quoted_symbol {
+    alphabet: "eps", "0"
+    initial: q0
+    final: q1
+    q0: "eps"=q1, "0"=q0
+}

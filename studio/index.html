@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salmon · Laboratorio de autómatas</title>
+<style>/*STYLE*/</style>
+<header>
+<svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><path fill="#ff947d" d="M1 4L12 11Q26 -4 40 15Q26 34 12 19L1 26L4 15Z"/><circle cx="30" cy="13" r="2.4" fill="#172237"/></svg>
+<strong>Salmon</strong><small>1.0 RC1</small>
+<span class="grow"></span>
+<select id="example" aria-label="Ejemplos"><option value="">Ejemplos</option></select>
+<input type="file" id="file" accept=".salmon,.json" hidden>
+<button id="open">Abrir</button><button id="recover" hidden>Recuperar</button>
+<button id="save">Guardar como…</button><button id="session">Sesión ↓</button>
+</header>
+<main>
+<section id="editor">
+<div class="bar"><b id="filename"></b><span class="grow"></span><span id="valid"></span></div>
+<div id="code"><pre id="lines"></pre><div class="layer"><pre id="syntax" aria-hidden="true"></pre><textarea id="source" aria-label="Código Salmon" spellcheck="false" wrap="off"></textarea></div></div>
+<div id="errors" role="alert"></div>
+</section>
+<section class="canvas">
+<div class="bar"><b id="machine">Grafo</b><span class="grow"></span>
+<button id="minus" aria-label="Alejar">−</button><button id="fit">Ajustar</button><button id="plus" aria-label="Acercar">+</button>
+<select id="export" aria-label="Exportar"><option value="">Exportar</option><option>SVG</option><option>PNG</option><option>JSON</option><option>TXT</option></select></div>
+<div id="viewport"><svg id="graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de estados"></svg></div>
+<div class="legend">→ Inicial　◎ Final　● Activo　ε Sin consumo</div>
+<details><summary>Estados, transiciones y opciones de imagen</summary><label>Escala <select id="scale"><option>1</option><option>2</option></select></label> <label>Fondo <input id="bg" type="color" value="#ffffff"></label><div id="table"></div></details>
+</section>
+<section id="player">
+<div class="bar"><label for="word">Palabra</label><input id="word" value="101" placeholder="Palabra vacía" spellcheck="false">
+<label>Máx. pasos <input type="number" id="limit" min="0" max="4096" value="4096"></label>
+<button id="play" class="primary">▶ Reproducir</button><button id="finish">Resultado</button>
+</div>
+<div id="tape"></div>
+<div class="bar"><button id="reset" aria-label="Reiniciar">↺</button><button id="prev">Anterior</button><button id="next">Paso →</button>
+<select id="speed" aria-label="Velocidad"><option value="1500">0.5×</option><option value="750" selected>1×</option><option value="375">2×</option></select>
+<button id="cancel">Cancelar</button><span id="status" role="status"></span></div>
+</section>
+</main>
+<footer>Motor Rust local · Sin conexión　|　Ctrl + Enter para reproducir　·　Usá comillas dobles para símbolos con espacios.</footer>
+<script>/*APP*/</script></html>

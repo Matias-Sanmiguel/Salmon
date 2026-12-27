@@ -2,3 +2,4 @@
 .superpowers/
 /target/
 **/*.rs.bk
+/studio/node_modules/

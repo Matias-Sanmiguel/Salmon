@@ -1,0 +1,7 @@
+// Ninguna palabra pertenece al lenguaje, ni siquiera la vacía.
+dfa empty {
+    alphabet: []
+    initial: start
+    final: []
+    island: []
+}

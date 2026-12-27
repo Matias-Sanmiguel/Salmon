@@ -1,0 +1,6 @@
+nfa unknown_symbol {
+    alphabet: a
+    initial: q0
+    final: q1
+    q0: b=q1
+}
