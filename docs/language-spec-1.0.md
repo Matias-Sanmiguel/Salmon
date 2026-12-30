@@ -2,7 +2,7 @@
 
 [Manual](user-manual.md) · [CLI](cli.md) · [API Rust](api.md)
 
-Estado: vigente para `salmon-lang` 1.0.0-rc.1. Este documento describe el DSL que
+Estado: vigente para `salmon-lang` 1.0.0. Este documento describe el DSL que
 acepta `parse` hoy. El [diseño inicial](superpowers/specs/2026-09-02-salmon-language-design.md)
 es histórico; ante discrepancias, prevalecen esta especificación y los casos
 ejecutables de `crates/salmon-lang/tests/specification.rs`.

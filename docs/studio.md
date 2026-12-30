@@ -1,4 +1,4 @@
-# Salmon Studio · 1.0 RC1
+# Salmon Studio · 1.0
 
 [Inicio](../README.md) · [Tutorial](user-manual.md) · [CLI](cli.md) · [Rust](api.md) · [DSL](language-spec-1.0.md)
 

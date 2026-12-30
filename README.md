@@ -113,7 +113,7 @@ salmon trace compact.salmon baba
 
 ## Project status
 
-1.0.0-rc.1 is a local release candidate for finite automata. It includes the
+1.0.0 is the first stable local release for finite automata. It includes the
 visual simulator, a Rust API, JSON interchange and four transformations.
 Regex, graph editing, pushdown and Turing machines remain on the
 [roadmap](https://github.com/Matias-Sanmiguel/Salmon/issues/1).

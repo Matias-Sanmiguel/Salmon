@@ -1,4 +1,4 @@
-# Aprender Salmon 1.0 RC1
+# Aprender Salmon 1.0
 
 [Inicio](../README.md) · [Terminal](cli.md) · [Gramática](language-spec-1.0.md) · [API Rust](api.md) · [Arquitectura](architecture.md)
 [Abrir la guía visual de Studio](studio.md)

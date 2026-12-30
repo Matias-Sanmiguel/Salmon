@@ -1,4 +1,4 @@
-# Terminal · Salmon 1.0 RC1
+# Terminal · Salmon 1.0
 
 [Inicio](../README.md) · [Tutorial e instalación](user-manual.md) · [Lenguaje](language-spec-1.0.md) · [Rust](api.md)
 

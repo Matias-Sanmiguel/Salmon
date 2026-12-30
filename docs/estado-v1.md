@@ -1,4 +1,4 @@
-# Alcance de Salmon 1.0.0-rc.1
+# Alcance de Salmon 1.0.0
 
 Seguimiento local del [roadmap](https://github.com/Matias-Sanmiguel/Salmon/issues/1).
 No implica cierre de issues en GitHub. Revisar los criterios individuales antes de cerrarlos.
