@@ -44,6 +44,8 @@ pub(crate) fn lex(source: &str) -> (Vec<Token>, Vec<Diagnostic>) {
 
         match character {
             ' ' | '\t' | '\r' => index += character.len_utf8(),
+            // Invisible BOM written by Notepad ("UTF-8 with BOM") and PowerShell 5.1.
+            '\u{feff}' if index == 0 => index += character.len_utf8(),
             '\n' => {
                 tokens.push(token(TokenKind::Newline, index, index + 1));
                 index += 1;

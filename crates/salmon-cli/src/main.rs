@@ -131,6 +131,148 @@ fn run_interactive_command(path: &OsString) -> ExitCode {
     }
 }
 
+#[derive(Clone, Copy)]
+enum InteractiveEncoding {
+    Utf8,
+    Utf16Le,
+    Utf16Be,
+}
+
+fn detect_interactive_encoding<R: BufRead>(reader: &mut R) -> io::Result<InteractiveEncoding> {
+    let buf = reader.fill_buf()?;
+    Ok(if buf.starts_with(&[0xff, 0xfe]) {
+        InteractiveEncoding::Utf16Le
+    } else if buf.starts_with(&[0xfe, 0xff]) {
+        InteractiveEncoding::Utf16Be
+    } else {
+        InteractiveEncoding::Utf8
+    })
+}
+
+fn read_interactive_line<R: BufRead>(
+    reader: &mut R,
+    encoding: InteractiveEncoding,
+    max_bytes: usize,
+) -> io::Result<Option<Result<String, &'static str>>> {
+    match encoding {
+        InteractiveEncoding::Utf8 => read_utf8_line(reader, max_bytes),
+        InteractiveEncoding::Utf16Le => read_utf16_line(reader, true, max_bytes),
+        InteractiveEncoding::Utf16Be => read_utf16_line(reader, false, max_bytes),
+    }
+}
+
+fn read_utf8_line<R: BufRead>(
+    reader: &mut R,
+    max_bytes: usize,
+) -> io::Result<Option<Result<String, &'static str>>> {
+    let mut bytes = Vec::new();
+    let mut overflow = false;
+    loop {
+        let available = reader.fill_buf()?;
+        if available.is_empty() {
+            return if bytes.is_empty() && !overflow {
+                Ok(None)
+            } else if overflow {
+                Ok(Some(Err("Limit")))
+            } else {
+                finish_utf8_line(bytes)
+            };
+        }
+        if let Some(index) = available.iter().position(|&byte| byte == b'\n') {
+            if !overflow {
+                bytes.extend_from_slice(&available[..=index]);
+            }
+            reader.consume(index + 1);
+            return if overflow {
+                Ok(Some(Err("Limit")))
+            } else {
+                finish_utf8_line(bytes)
+            };
+        }
+        if !overflow {
+            bytes.extend_from_slice(available);
+            if bytes.len() > max_bytes + 2 {
+                overflow = true;
+                bytes.clear();
+            }
+        }
+        let consumed = available.len();
+        reader.consume(consumed);
+    }
+}
+
+fn finish_utf8_line(bytes: Vec<u8>) -> io::Result<Option<Result<String, &'static str>>> {
+    match String::from_utf8(bytes) {
+        Ok(line) => Ok(Some(Ok(line))),
+        Err(_) => Ok(Some(Err("ERROR: input must be valid UTF-8"))),
+    }
+}
+
+fn read_utf16_line<R: BufRead>(
+    reader: &mut R,
+    little_endian: bool,
+    max_bytes: usize,
+) -> io::Result<Option<Result<String, &'static str>>> {
+    let mut units = Vec::new();
+    let mut pending = None;
+    let mut overflow = false;
+    let mut saw_byte = false;
+    loop {
+        let available = reader.fill_buf()?;
+        if available.is_empty() {
+            if !saw_byte && pending.is_none() {
+                return Ok(None);
+            }
+            if pending.is_some() {
+                return Ok(Some(Err("ERROR: input must be valid UTF-8")));
+            }
+            return finish_utf16_line(units, overflow, max_bytes);
+        }
+        let mut index = 0;
+        while index < available.len() {
+            saw_byte = true;
+            let byte = available[index];
+            index += 1;
+            let unit = match pending.take() {
+                None => {
+                    pending = Some(byte);
+                    continue;
+                }
+                Some(first) if little_endian => u16::from_le_bytes([first, byte]),
+                Some(first) => u16::from_be_bytes([first, byte]),
+            };
+            if unit == u16::from(b'\n') {
+                reader.consume(index);
+                return finish_utf16_line(units, overflow, max_bytes);
+            }
+            if !overflow {
+                units.push(unit);
+                if units.len() * 2 > max_bytes + 2 {
+                    overflow = true;
+                    units.clear();
+                }
+            }
+        }
+        let consumed = available.len();
+        reader.consume(consumed);
+    }
+}
+
+fn finish_utf16_line(
+    units: Vec<u16>,
+    overflow: bool,
+    max_bytes: usize,
+) -> io::Result<Option<Result<String, &'static str>>> {
+    if overflow {
+        return Ok(Some(Err("Limit")));
+    }
+    match String::from_utf16(&units) {
+        Ok(line) if line.len() > max_bytes => Ok(Some(Err("Limit"))),
+        Ok(line) => Ok(Some(Ok(line))),
+        Err(_) => Ok(Some(Err("ERROR: input must be valid UTF-8"))),
+    }
+}
+
 fn run_interactive<R: BufRead, W: Write>(
     automaton: &salmon_lang::Automaton,
     mut reader: R,
@@ -138,20 +280,47 @@ fn run_interactive<R: BufRead, W: Write>(
 ) -> io::Result<()> {
     writeln!(writer, "Salmon — {}", automaton.name)?;
 
-    let mut line = String::new();
+    let encoding = detect_interactive_encoding(&mut reader)?;
+    if matches!(
+        encoding,
+        InteractiveEncoding::Utf16Le | InteractiveEncoding::Utf16Be
+    ) {
+        let mut bom = [0; 2];
+        reader.read_exact(&mut bom)?;
+    }
+
+    let mut first_line = true;
     loop {
         write!(writer, "> ")?;
         writer.flush()?;
 
-        line.clear();
-        if reader.by_ref().take(65538).read_line(&mut line)? == 0 {
+        let Some(line) = read_interactive_line(&mut reader, encoding, 65536)? else {
             return Ok(());
-        }
+        };
+        let line = match line {
+            Ok(line) => line,
+            Err("Limit") => {
+                writeln!(writer, "Limit")?;
+                continue;
+            }
+            Err(error) => {
+                writeln!(writer, "{error}")?;
+                continue;
+            }
+        };
 
         let line = line.strip_suffix('\n').unwrap_or(&line);
         let line = line.strip_suffix('\r').unwrap_or(line);
+        // PowerShell 5.1 with `$OutputEncoding` UTF-8 can send two BOMs at the start of a pipe.
+        let line = if first_line {
+            first_line = false;
+            line.trim_start_matches('\u{feff}')
+        } else {
+            line
+        };
         if line.len() > 65536 {
-            return Err(io::Error::other("word exceeds 65536 bytes"));
+            writeln!(writer, "Limit")?;
+            continue;
         }
         if line == ":quit" {
             return Ok(());
@@ -218,13 +387,25 @@ const HELP: &str = "usage:
 Example: salmon run examples/dfa.salmon 101";
 
 fn read(path: &OsString, max: usize) -> io::Result<String> {
-    let mut text = String::new();
+    let mut bytes = Vec::new();
     std::fs::File::open(path)?
         .take(max as u64 + 1)
-        .read_to_string(&mut text)?;
-    if text.len() > max {
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > max {
         return Err(io::Error::other("file exceeds size limit"));
     }
+    // PowerShell 5.1 writes UTF-16 LE with a BOM when redirecting with `>`.
+    if matches!(bytes.as_slice(), [0xff, 0xfe, ..] | [0xfe, 0xff, ..]) {
+        return Err(io::Error::other(
+            "the file is saved as UTF-16; save it as UTF-8 and try again",
+        ));
+    }
+    let text = String::from_utf8(bytes).map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "stream did not contain valid UTF-8",
+        )
+    })?;
     Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned())
 }
 fn output(s: &str, status: u8) -> ExitCode {

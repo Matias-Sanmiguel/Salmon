@@ -9,13 +9,15 @@ salmon run FILE [WORD]
 
 Cada archivo contiene una máquina. `check` lee y valida el modelo.
 `run` hace esa misma validación antes de simular. Consultá `salmon --help`, `salmon --version` y los [comandos de la versión 1](studio.md).
-Un resultado inconcluso por presupuesto en `run` individual o `trace` devuelve 3.
+Un resultado inconcluso por presupuesto en `run` individual o `trace` imprime `Limit` y devuelve 3. En la sesión interactiva, una palabra que supera 64 KiB imprime `Limit` y la sesión continúa.
 
-| Operación | 0 | 1 | 2 |
-| --- | --- | --- | --- |
-| check | Válido, sin salida | Modelo inválido | Uso o lectura |
-| run con palabra | OK | NOT | Uso, modelo, lectura, escritura o notación inválidos |
-| run interactivo | :quit o fin de entrada | No se usa | Uso, modelo o E/S |
+| Operación | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| check | Válido, sin salida | Modelo inválido | Uso o lectura | No se usa |
+| run con palabra | OK | NOT | Uso, modelo, lectura, escritura o notación inválidos | `Limit` por pasos, palabra o trabajo |
+| run interactivo | :quit o fin de entrada | No se usa | Uso, modelo o E/S | No se usa; `Limit` queda en stdout |
+| trace | Aceptada | Rechazada | Uso, modelo o notación | `Limit` |
+| transformaciones | Fuente emitida | No se usa | Uso, modelo o rechazo de la operación | Límite de determinización |
 
 En una ejecución individual, el veredicto va a stdout y los diagnósticos
 a stderr. Un símbolo desconocido produce `NOT`. Una comilla sin cerrar da
@@ -116,6 +118,8 @@ puede ocasionar mensajes posteriores derivados.
 | --- | --- |
 | El comando muestra `usage:` | Usá `check` con un archivo, o `run` con un archivo y una entrada opcional. |
 | El comando termina con `2` y “could not read” | Comprobá la ruta, permisos y que el archivo exista. |
+| El mensaje pide guardar el archivo como UTF-8 | El archivo empieza con BOM UTF-16, típico de `>` en PowerShell 5.1. Guardalo como UTF-8. |
+| La sesión interactiva imprime `ERROR: input must be valid UTF-8` | Esa línea no es UTF-8 (por ejemplo cmd con página 850). La sesión sigue. Preferí UTF-8 o un pipe UTF-16 con BOM. |
 | `run` muestra `ERROR: unclosed quoted symbol` | Cerrá las comillas dobles dentro de la misma entrada. |
 | `run` muestra `ERROR: unexpected quote in input` | Separá el símbolo entrecomillado de los demás símbolos con espacios. |
 | `SYN001` aparece al usar un estado entre comillas | Los estados deben ser identificadores. Las comillas son solo para símbolos. |
@@ -127,6 +131,8 @@ puede ocasionar mensajes posteriores derivados.
 
 Si el sistema no encuentra `salmon`, comprobá que el directorio bin de Cargo
 esté en PATH. Normalmente es `~/.cargo/bin` o `%USERPROFILE%\.cargo\bin`.
-La CLI admite UTF-8 con o sin BOM. En un duplicado la etiqueta `"eps"`
-indica un literal y `eps` una transición sin consumo. Una lista abierta
-antes de la llave de cierre produce SYN002.
+La CLI y `parse` admiten UTF-8 con o sin BOM inicial. Un BOM al comienzo de
+la sesión interactiva se ignora, incluso si PowerShell 5.1 envía dos. Un
+pipe UTF-16 LE o BE con BOM también se acepta en modo interactivo. En un
+duplicado la etiqueta `"eps"` indica un literal y `eps` una transición sin
+consumo. Una lista abierta antes de la llave de cierre produce SYN002.

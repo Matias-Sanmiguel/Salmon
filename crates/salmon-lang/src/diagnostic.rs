@@ -58,6 +58,8 @@ impl Diagnostic {
 pub fn render_diagnostic(source_name: &str, source: &str, diagnostic: &Diagnostic) -> String {
     let start = previous_character_boundary(source, diagnostic.span.start);
     let prefix = &source[..start];
+    // Editors hide a leading BOM, so it does not count as a column.
+    let prefix = prefix.strip_prefix('\u{feff}').unwrap_or(prefix);
     let line = prefix.bytes().filter(|byte| *byte == b'\n').count() + 1;
     let column = prefix
         .rsplit('\n')

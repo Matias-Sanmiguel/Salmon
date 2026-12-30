@@ -77,6 +77,8 @@ Rust 1.88 as its minimum. See the [CI matrix](.github/workflows/ci.yml) for test
 | macOS | Rust and Xcode Command Line Tools | `./target/debug/salmon check examples/dfa.salmon` |
 | Windows | Rust MSVC and Visual Studio C++ Build Tools | `.\target\debug\salmon.exe check examples/dfa.salmon` |
 
+On Windows, save automata as UTF-8. See [docs/windows.md](docs/windows.md) for BOM, UTF-16 and console pipes. On macOS, see [docs/macos.md](docs/macos.md) for quarantine and the two architecture ZIPs.
+
 ## Pick a machine
 
 | Kind | Transition rule | Try it |

@@ -23,7 +23,8 @@ salmon check examples/dfa.salmon
 
 Si la última línea no imprime nada y termina con código 0, ya estás listo.
 Si preferís no instalar, reemplazá `salmon` por `cargo run -q -p salmon-cli --`
-en los comandos de esta guía. El archivo debe ser texto UTF-8 sin BOM.
+en los comandos de esta guía. El archivo debe ser texto UTF-8; un BOM
+inicial se ignora. No uses UTF-16.
 La extensión `.salmon` ayuda a identificarlo, pero es opcional.
 
 ## 2. Seguí una palabra a mano
@@ -130,6 +131,7 @@ En [enfa.salmon](../examples/enfa.salmon) el primer salto llega a
 ## Para seguir
 
 - [Entradas, resultados y errores](cli.md) explica cómo escribir símbolos con espacios.
+- [Texto y consola en Windows](windows.md) y [distribución en macOS](macos.md) cubren BOM, UTF-16, pipes y cuarentena.
 - [Especificación del DSL](language-spec-1.0.md) reúne las reglas y los casos de prueba.
 - [API de Rust](api.md) muestra cómo integrar el simulador.
 - [Diagrama de clases](diagrams/class-diagram.drawio) y [arquitectura](diagrams/architecture.drawio) se abren con diagrams.net.

@@ -9,7 +9,8 @@ ejecutables de `crates/salmon-lang/tests/specification.rs`.
 
 ## Archivo y gramática
 
-El archivo debe ser texto UTF-8 y contener exactamente un autómata. Los espacios,
+El archivo debe ser texto UTF-8 y contener exactamente un autómata. Un BOM
+UTF-8 inicial se ignora. Los espacios,
 tabulaciones y saltos de línea separan tokens; no hay puntos y coma. `//` inicia
 un comentario hasta el fin de la línea. La extensión `.salmon` es convencional.
 
