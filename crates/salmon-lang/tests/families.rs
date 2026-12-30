@@ -178,6 +178,59 @@ fn turing_write_blank_move_and_loop() {
 #[test]
 fn ntm_accepts_despite_an_infinite_sibling_branch() {
     assert_eq!(run("examples/ntm.salmon", ""), Outcome::Accepted);
+    let (source, machine) = load("examples/ntm.salmon");
+    let mut session = MachineSession::new(&machine, &[], Limits::default()).unwrap();
+    while session.current().outcome == Outcome::Running {
+        session.step();
+    }
+    assert_eq!(
+        session.current().witness.as_deref(),
+        Some([0usize, 1].as_slice())
+    );
+    let report = report(&source, "", 4096);
+    assert_eq!(
+        report["frames"].as_array().unwrap().last().unwrap()["witness"][1],
+        1
+    );
+    session.reset();
+    session.cancel();
+    assert_eq!(session.current().outcome, Outcome::Cancelled);
+    assert_eq!(
+        simulate_machine(
+            &machine,
+            &[],
+            Limits {
+                steps: 0,
+                work: 500_000
+            }
+        ),
+        Outcome::Limit
+    );
+    let grow = parse_machine(
+        "grow",
+        r#"ntm grow {
+            alphabet: a
+            tape: a, "_"
+            blank: "_"
+            initial: q0
+            accept: qA
+            reject: []
+            q0: "_" = "a" / R / [q0, q1]
+            q1: "_" = "_" / S / q1
+        }"#,
+    )
+    .unwrap();
+    assert_eq!(
+        simulate_machine(
+            &grow,
+            &[],
+            Limits {
+                steps: 4,
+                work: 500_000
+            }
+        ),
+        Outcome::Limit
+    );
     let all_reject = r#"ntm no {
         alphabet: a
         tape: a, "_"

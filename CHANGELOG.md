@@ -4,7 +4,7 @@
 
 - Mealy, Moore, NPDA, DPDA, Turing de una cinta, NTM y MTM.
 - Transducción separada de aceptación. `Limit` distinto de rechazo.
-- CLI y Studio muestran salida, pila, cintas, cabezales y ramas.
+- CLI y Studio muestran salida, pila, cintas, cabezales, ramas y el testigo de aceptación.
 - Los archivos, sesiones y JSON 1.0 de autómatas finitos se conservan.
 
 ## 1.0.0 · Primera versión estable local

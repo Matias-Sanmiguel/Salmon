@@ -485,6 +485,10 @@ function show() {
       );
     });
   if (f.branches) memory.append(" · Ramas: " + f.branches);
+  if (f.witness)
+    memory.append(
+      " · Testigo: " + f.witness.map((i) => result.model.states[i]).join(" → "),
+    );
   statusLine(
     (text[f.outcome] || f.outcome) +
       " · " +
@@ -704,6 +708,10 @@ $("export").onchange = async (e) => {
           (f.epsilon || []).length +
           (f.output ? " · out " + f.output.join(" ") : "") +
           (f.stack ? " · pila " + f.stack.join(" ") : "") +
+          (f.witness
+            ? " · testigo " +
+              f.witness.map((i) => result.model.states[i]).join(" → ")
+            : "") +
           " · " +
           (text[f.outcome] || f.outcome),
       ),

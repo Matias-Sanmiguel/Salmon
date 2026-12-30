@@ -9,6 +9,8 @@ struct PdaCfg {
     pos: usize,
     stack: Vec<Symbol>,
     depth: usize,
+    id: usize,
+    parent: Option<usize>,
 }
 
 #[derive(Clone)]
@@ -17,6 +19,8 @@ struct TmCfg {
     tapes: Vec<HashMap<i64, Symbol>>,
     heads: Vec<i64>,
     depth: usize,
+    id: usize,
+    parent: Option<usize>,
 }
 
 pub struct MachineSession<'a> {
@@ -31,6 +35,8 @@ pub struct MachineSession<'a> {
     tm_queue: VecDeque<TmCfg>,
     pda_seen: HashSet<(usize, usize, Vec<Symbol>)>,
     tm_seen: HashSet<String>,
+    pda_nodes: Vec<PdaCfg>,
+    tm_nodes: Vec<TmCfg>,
     truncated: bool,
     transducer_state: usize,
     produced: Vec<String>,
@@ -51,6 +57,8 @@ impl<'a> MachineSession<'a> {
             tm_queue: VecDeque::new(),
             pda_seen: HashSet::new(),
             tm_seen: HashSet::new(),
+            pda_nodes: vec![],
+            tm_nodes: vec![],
             truncated: false,
             transducer_state: 0,
             produced: vec![],
@@ -77,6 +85,8 @@ impl<'a> MachineSession<'a> {
         self.tm_queue.clear();
         self.pda_seen.clear();
         self.tm_seen.clear();
+        self.pda_nodes.clear();
+        self.tm_nodes.clear();
         self.history_pda.clear();
         self.history_tm.clear();
         self.current = blank_frame();
@@ -101,8 +111,11 @@ impl<'a> MachineSession<'a> {
                     pos: 0,
                     stack: vec![m.start.clone()],
                     depth: 0,
+                    id: 0,
+                    parent: None,
                 };
                 self.remember_pda(&cfg);
+                self.pda_nodes.push(cfg.clone());
                 self.pda_queue.push_back(cfg.clone());
                 self.history_pda.push(cfg);
                 self.show_pda();
@@ -111,6 +124,7 @@ impl<'a> MachineSession<'a> {
             Machine::Tm(m) | Machine::Ntm(m) | Machine::Mtm(m) => {
                 let cfg = initial_tm(m, self.word);
                 self.tm_seen.insert(tm_key(&cfg));
+                self.tm_nodes.push(cfg.clone());
                 self.tm_queue.push_back(cfg.clone());
                 self.history_tm.push(cfg);
                 self.show_tm();
@@ -212,10 +226,15 @@ impl<'a> MachineSession<'a> {
     }
 
     fn check_pda(&mut self) {
-        if self.history_pda.iter().any(|c| self.pda_accepts(c))
-            || self.pda_queue.iter().any(|c| self.pda_accepts(c))
+        if let Some(cfg) = self
+            .pda_queue
+            .iter()
+            .chain(self.history_pda.iter())
+            .find(|c| self.pda_accepts(c))
+            .cloned()
         {
             self.current.outcome = Outcome::Accepted;
+            self.current.witness = Some(pda_witness(&self.pda_nodes, cfg.id));
             return;
         }
         if self.pda_queue.is_empty() {
@@ -274,7 +293,10 @@ impl<'a> MachineSession<'a> {
                     pos: cfg.pos + usize::from(edge.input.is_some()),
                     stack,
                     depth: cfg.depth + 1,
+                    id: self.pda_nodes.len(),
+                    parent: Some(cfg.id),
                 };
+                self.pda_nodes.push(succ.clone());
                 let key = (succ.state, succ.pos, succ.stack.clone());
                 if self.pda_seen.insert(key) {
                     self.current.edges.push(i);
@@ -337,16 +359,15 @@ impl<'a> MachineSession<'a> {
     }
 
     fn check_tm(&mut self) {
-        if self
+        if let Some(cfg) = self
             .tm_queue
             .iter()
-            .any(|c| self.tm_halt(c) == Some(Outcome::Accepted))
-            || self
-                .history_tm
-                .iter()
-                .any(|c| self.tm_halt(c) == Some(Outcome::Accepted))
+            .chain(self.history_tm.iter())
+            .find(|c| self.tm_halt(c) == Some(Outcome::Accepted))
+            .cloned()
         {
             self.current.outcome = Outcome::Accepted;
+            self.current.witness = Some(tm_witness(&self.tm_nodes, cfg.id));
             return;
         }
         if self.tm_queue.is_empty() {
@@ -395,6 +416,9 @@ impl<'a> MachineSession<'a> {
                     let mut succ = cfg.clone();
                     succ.state = index_of(&m.states, dest);
                     succ.depth += 1;
+                    succ.parent = Some(cfg.id);
+                    succ.id = self.tm_nodes.len();
+                    self.tm_nodes.push(succ.clone());
                     for t in 0..m.tapes {
                         succ.tapes[t].insert(succ.heads[t], edge.write[t].clone());
                         match edge.moves[t] {
@@ -472,7 +496,35 @@ fn initial_tm(machine: &Turing, word: &[Symbol]) -> TmCfg {
         tapes,
         heads: vec![0; machine.tapes],
         depth: 0,
+        id: 0,
+        parent: None,
     }
+}
+
+fn pda_witness(nodes: &[PdaCfg], mut id: usize) -> Vec<usize> {
+    let mut path = Vec::new();
+    loop {
+        path.push(nodes[id].state);
+        match nodes[id].parent {
+            Some(parent) => id = parent,
+            None => break,
+        }
+    }
+    path.reverse();
+    path
+}
+
+fn tm_witness(nodes: &[TmCfg], mut id: usize) -> Vec<usize> {
+    let mut path = Vec::new();
+    loop {
+        path.push(nodes[id].state);
+        match nodes[id].parent {
+            Some(parent) => id = parent,
+            None => break,
+        }
+    }
+    path.reverse();
+    path
 }
 
 fn tm_key(cfg: &TmCfg) -> String {

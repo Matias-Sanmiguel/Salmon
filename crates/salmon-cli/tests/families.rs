@@ -44,4 +44,12 @@ fn family_fmt_and_trace_parity_fields() {
         value["frames"].as_array().unwrap().last().unwrap()["output"][1],
         "0"
     );
+    let ntm = salmon(&["trace", "examples/ntm.salmon", ""], 0);
+    let ntm: serde_json::Value = serde_json::from_str(&ntm).unwrap();
+    assert_eq!(ntm["outcome"], "Accepted");
+    assert_eq!(
+        ntm["frames"].as_array().unwrap().last().unwrap()["witness"],
+        serde_json::json!([0, 1])
+    );
+    salmon(&["trace", "examples/ntm.salmon", "", "--steps", "0"], 3);
 }
