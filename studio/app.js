@@ -45,7 +45,7 @@ function remember() {
 function pause() {
   clearInterval(clock);
   clock = null;
-  $("play").textContent = "▶ Reproducir";
+  $("play").textContent = "Reproducir";
 }
 function stop() {
   pause();
@@ -207,9 +207,20 @@ function draw() {
       paint();
     };
     button($("table"), title, fn);
-    const g = svg(graph, "g", { "data-key": id });
+    const g = svg(graph, "g", {
+      "data-key": id,
+      tabindex: "0",
+      role: "button",
+      "aria-label": title,
+    });
     svg(g, "title", {}, title);
     g.onclick = fn;
+    g.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fn();
+      }
+    };
     return g;
   };
   graph.replaceChildren();
@@ -454,7 +465,7 @@ $("play").onclick = () => {
   if (!result?.frames) return;
   if (position === result.frames.length - 1) go(0);
   if (result.frames.length === 1) return;
-  $("play").textContent = "Ⅱ Pausar";
+  $("play").textContent = "Pausar";
   clock = setInterval(() => go(position + 1), +$("speed").value);
 };
 $("speed").onchange = () => {
@@ -567,6 +578,7 @@ $("file").onchange = async (e) => {
       name = file.name;
       src.value = s;
       zoom = 1;
+      $("limit").value = 4096;
       dirty = false;
       refresh();
     }
@@ -608,6 +620,7 @@ $("example").onchange = (e) => {
     { dfa: "101", enfa: "aa", nfa: "baba", tokens: 'open "end marker"' }[id] ||
     "";
   zoom = 1;
+  $("limit").value = 4096;
   dirty = false;
   refresh();
 };
