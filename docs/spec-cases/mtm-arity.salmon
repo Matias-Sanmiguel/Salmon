@@ -1,0 +1,10 @@
+mtm bad {
+    tapes: 2
+    alphabet: a
+    tape: a, "_"
+    blank: "_"
+    initial: q0
+    accept: q0
+    reject: []
+    q0: a = a / R / q0
+}

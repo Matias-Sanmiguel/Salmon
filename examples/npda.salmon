@@ -1,0 +1,12 @@
+// APND que acepta a^n b^n por pila vacía. El primer símbolo apilado queda arriba.
+npda anbn {
+    alphabet: a, b
+    stack: Z, A
+    start: Z
+    accept: empty
+    initial: q0
+    final: []
+
+    q0: a/Z=q0/A, a/A=q0/[A, A], b/A=q1/[], eps/Z=q1/[]
+    q1: b/A=q1/[]
+}

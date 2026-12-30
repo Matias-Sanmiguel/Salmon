@@ -109,6 +109,72 @@ const { execFileSync } = require("node:child_process");
     assert.equal(await p.locator("#graph circle").count(), 1);
     await p.fill("#source", "x".repeat(65537));
     await status("64 KiB");
+    const families = [
+      ["mealy", "01", "Salida producida", "Salida: 1 0"],
+      ["moore", "101", "Salida producida", "even odd odd even"],
+      ["npda", "aabb", "Aceptada", "Pila"],
+      ["dpda", "(())", "Aceptada", "Pila"],
+      ["tm", "01", "Aceptada", "Cinta 0"],
+      ["ntm", "", "Aceptada", "Testigo:"],
+      ["mtm", "ab", "Aceptada", "Cinta 1"],
+    ];
+    for (const [example, input, outcome, panel] of families) {
+      await p.selectOption("#example", example);
+      await p.waitForFunction(
+        (name) => document.querySelector("#machine").textContent.startsWith(name),
+        example.toUpperCase(),
+      );
+      await ready();
+      await p.fill("#word", input);
+      await ready();
+      await p.click("#next");
+      await p.click("#finish");
+      await status(outcome);
+      assert((await p.locator("#memory").textContent()).includes(panel));
+      const familyTrace = JSON.parse(
+        await download(() => p.selectOption("#export", "JSON")),
+      );
+      const familyCli = JSON.parse(
+        execFileSync(process.env.SALMON || "target/debug/salmon", [
+          "trace",
+          "examples/" + example + ".salmon",
+          input,
+        ]),
+      );
+      assert.deepEqual(familyTrace, familyCli);
+    }
+    await p.selectOption("#example", "ntm");
+    await p.waitForFunction(() =>
+      document.querySelector("#machine").textContent.startsWith("NTM"),
+    );
+    await ready();
+    assert((await p.locator("#memory").textContent()).includes("Ramas"));
+    await p.fill("#limit", "0");
+    await ready();
+    await p.click("#finish");
+    await status("inconcluso");
+    await p.fill("#limit", "4096");
+    await ready();
+    await p.click("#play");
+    await p.click("#cancel");
+    await status("Cancelada");
+    await p.selectOption("#example", "mealy");
+    await p.waitForFunction(() =>
+      document.querySelector("#machine").textContent.startsWith("MEALY"),
+    );
+    await ready();
+    const familySession = await download(() => p.click("#session"));
+    await p.selectOption("#example", "dfa");
+    await ready();
+    await p.setInputFiles("#file", {
+      name: "family-session.json",
+      mimeType: "application/json",
+      buffer: familySession,
+    });
+    await ready();
+    await p.click("#finish");
+    await status("Salida producida");
+    assert.equal(await p.inputValue("#word"), "01");
     await p.selectOption("#example", "dfa");
     await ready();
     await p.setViewportSize({ width: 390, height: 840 });

@@ -1,14 +1,17 @@
-# Salmon Studio · 1.0 RC1
+# Salmon Studio · 1.0
 
 [Inicio](../README.md) · [Tutorial](user-manual.md) · [CLI](cli.md) · [Rust](api.md) · [DSL](language-spec-1.0.md)
 
 ## Un recorrido de un minuto
 
 1. Abrí `Salmon.html` en un navegador moderno con JavaScript y WebAssembly. No necesita servidor ni conexión. Arranca con el AFD de paridad y la palabra `101`.
-2. Tocá **Paso**. El primer 1 activa *odd*. **Anterior** vuelve a *even*. **Reproducir** recorre la palabra a la velocidad elegida y **Resultado** salta al final. El botón circular vuelve al inicio.
+2. Tocá **Paso**. El primer 1 activa *odd*. **Anterior** vuelve a *even*. **Reproducir** recorre la palabra a la velocidad elegida y **Resultado** salta al final. **Reiniciar** vuelve al comienzo.
 3. Quitá el último 1. La edición descarta la ejecución anterior. Ahora el resultado es rechazo. Borrá toda la entrada para probar la palabra vacía.
 4. Elegí el ejemplo *epsilon*. Los saltos ε se agrupan antes del primer símbolo y después de cada paso. El contador muestra aristas recorridas, incluidos los ciclos. Escribí `eps` para consumir un símbolo literal.
-5. Hacé clic en un estado o etiqueta para seleccionar su código. También podés usar Tab y Enter en la lista bajo el grafo. Una ubicación de diagnóstico abre la selección correspondiente. Para inspeccionar un diagrama grande usá el zoom y desplazá el panel.
+5. Probá un ejemplo `mealy`, `npda` o `tm`. Debajo de la palabra aparecen la
+salida, la pila, las cintas, los cabezales, el número de ramas y, al aceptar
+una búsqueda, el testigo de estados. Un `Limit` o **Cancelar** siguen siendo
+inconclusos. Hacé clic en un estado o etiqueta para seleccionar su código. Tab recorre también los nodos y aristas del grafo; Enter o Espacio los activa. La lista bajo el grafo sigue disponible. Una ubicación de diagnóstico abre la selección correspondiente. Al abrir un archivo o un ejemplo, **Máx. pasos** vuelve a 4096. Para inspeccionar un diagrama grande usá el zoom y desplazá el panel.
 
 ## Archivos y recuperación
 

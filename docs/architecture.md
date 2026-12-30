@@ -12,7 +12,9 @@ Salmon es un workspace Rust con dos crates:
 ## Flujo de un archivo
 
 `salmon_lang::parse(source_name, source)` pasa el texto por `lexer::lex`,
-`parser::parse_tokens` y `semantic::analyze`. El lexer produce tokens con spans
+`parser::parse_tokens` y `semantic::analyze`. `parse_machine` reutiliza el
+mismo frente y despacha Mealy, Moore, pila y Turing en `family.rs`, con
+simulación en `machine_sim.rs`. El lexer produce tokens con spans
 de bytes UTF-8; el parser crea un AST privado; el análisis semántico valida
 declaraciones y reglas de la familia y produce `model::Automaton`. Si hay
 errores léxicos o sintácticos no se ejecuta la semántica. Los diagnósticos

@@ -1,0 +1,13 @@
+// APD determinista para paréntesis equilibrados. El estado ok es final solo con Z arriba.
+dpda parens {
+    alphabet: "(", ")"
+    stack: Z, P
+    start: Z
+    accept: final
+    initial: ok
+    final: ok
+
+    ok: "(" / Z = scan / [P, Z]
+    scan: "(" / P = scan / [P, P], ")" / P = back / []
+    back: ")" / P = back / [], eps / Z = ok / Z
+}

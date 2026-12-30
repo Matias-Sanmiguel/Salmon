@@ -2,14 +2,15 @@
 
 [Manual](user-manual.md) · [CLI](cli.md) · [API Rust](api.md)
 
-Estado: vigente para `salmon-lang` 1.0.0-rc.1. Este documento describe el DSL que
+Estado: vigente para `salmon-lang` 1.0.0. Este documento describe el DSL que
 acepta `parse` hoy. El [diseño inicial](superpowers/specs/2026-09-02-salmon-language-design.md)
 es histórico; ante discrepancias, prevalecen esta especificación y los casos
 ejecutables de `crates/salmon-lang/tests/specification.rs`.
 
 ## Archivo y gramática
 
-El archivo debe ser texto UTF-8 y contener exactamente un autómata. Los espacios,
+El archivo debe ser texto UTF-8 y contener exactamente un autómata. Un BOM
+UTF-8 inicial se ignora. Los espacios,
 tabulaciones y saltos de línea separan tokens; no hay puntos y coma. `//` inicia
 un comentario hasta el fin de la línea. La extensión `.salmon` es convencional.
 

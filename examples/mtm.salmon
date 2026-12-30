@@ -1,0 +1,14 @@
+// MT de dos cintas: copia la entrada de la cinta 0 a la cinta 1.
+mtm copy_tape {
+    tapes: 2
+    alphabet: a, b
+    tape: a, b, "_"
+    blank: "_"
+    initial: copy
+    accept: done
+    reject: []
+
+    copy: a, _ = a, a / R, R / copy
+    copy: b, _ = b, b / R, R / copy
+    copy: _, _ = _, _ / S, S / done
+}

@@ -1,6 +1,6 @@
-# Aprender Salmon 1.0 RC1
+# Aprender Salmon 1.0
 
-[Inicio](../README.md) · [Terminal](cli.md) · [Gramática](language-spec-1.0.md) · [API Rust](api.md) · [Arquitectura](architecture.md)
+[Inicio](../README.md) · [Terminal](cli.md) · [Gramática 1.0](language-spec-1.0.md) · [Gramática 1.1](language-spec-1.1.md) · [API Rust](api.md) · [Arquitectura](architecture.md)
 [Abrir la guía visual de Studio](studio.md)
 
 
@@ -23,7 +23,8 @@ salmon check examples/dfa.salmon
 
 Si la última línea no imprime nada y termina con código 0, ya estás listo.
 Si preferís no instalar, reemplazá `salmon` por `cargo run -q -p salmon-cli --`
-en los comandos de esta guía. El archivo debe ser texto UTF-8 sin BOM.
+en los comandos de esta guía. El archivo debe ser texto UTF-8; un BOM
+inicial se ignora. No uses UTF-16.
 La extensión `.salmon` ayuda a identificarlo, pero es opcional.
 
 ## 2. Seguí una palabra a mano
@@ -127,9 +128,18 @@ En [enfa.salmon](../examples/enfa.salmon) el primer salto llega a
 `reading`, que todavía no es final. Por eso la palabra vacía se rechaza y
 `a` se acepta.
 
+## Familias 1.1
+
+Además de AFD, AFND y AFND-ε, esta rama lee `mealy`, `moore`, `npda`,
+`dpda`, `tm`, `ntm` y `mtm`. Los transductores imprimen la salida en lugar
+de `OK`. Probá `salmon run examples/mealy.salmon 01` y
+`salmon run examples/npda.salmon aabb`. El contrato está en la
+[especificación 1.1](language-spec-1.1.md).
+
 ## Para seguir
 
 - [Entradas, resultados y errores](cli.md) explica cómo escribir símbolos con espacios.
+- [Texto y consola en Windows](windows.md) y [distribución en macOS](macos.md) cubren BOM, UTF-16, pipes y cuarentena.
 - [Especificación del DSL](language-spec-1.0.md) reúne las reglas y los casos de prueba.
 - [API de Rust](api.md) muestra cómo integrar el simulador.
 - [Diagrama de clases](diagrams/class-diagram.drawio) y [arquitectura](diagrams/architecture.drawio) se abren con diagrams.net.

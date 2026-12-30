@@ -1,0 +1,11 @@
+// Transductor de Moore: emite la paridad al entrar y después de cada bit.
+moore parity_out {
+    alphabet: "0", "1"
+    output: even, odd
+    initial: even
+
+    even: even
+    odd: odd
+    even: "0"=even, "1"=odd
+    odd: "0"=odd, "1"=even
+}

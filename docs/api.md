@@ -1,4 +1,4 @@
-# Integrar Salmon 1.0 RC1 en Rust
+# Integrar Salmon 1.0 en Rust
 
 [Manual](user-manual.md) · [Especificación](language-spec-1.0.md) · [Arquitectura](architecture.md) · [Decisiones](decisions/README.md)
 

@@ -15,6 +15,8 @@ const text = {
   Running: "En curso",
   Limit: "Límite alcanzado · inconcluso",
   Error: "Error de entrada",
+  Produced: "Salida producida",
+  Stuck: "Detenida sin transición",
 };
 let revision = 0,
   worker,
@@ -45,7 +47,7 @@ function remember() {
 function pause() {
   clearInterval(clock);
   clock = null;
-  $("play").textContent = "▶ Reproducir";
+  $("play").textContent = "Reproducir";
 }
 function stop() {
   pause();
@@ -54,7 +56,7 @@ function stop() {
   clearTimeout(delay);
   result = null;
   position = 0;
-  for (const id of ["graph", "tape", "table", "errors"])
+  for (const id of ["graph", "tape", "memory", "table", "errors"])
     $(id).replaceChildren();
   $("machine").textContent = "Grafo";
   $("valid").textContent = "";
@@ -65,7 +67,7 @@ function highlight() {
   const pre = $("syntax");
   pre.replaceChildren();
   const re =
-    /\/\/[^\n]*|"[^"\n]*"|\b(?:dfa|enfa|nfa|initial|final|eps|alphabet)\b/g;
+    /\/\/[^\n]*|"[^"\n]*"|\b(?:dfa|enfa|nfa|mealy|moore|npda|dpda|tm|ntm|mtm|initial|final|eps|alphabet|output|stack|start|accept|reject|blank|tape|tapes)\b/g;
   let i = 0;
   for (const m of src.value.matchAll(re)) {
     pre.append(src.value.slice(i, m.index));
@@ -198,8 +200,29 @@ function draw() {
   const stateLabel = (s) =>
     s +
     (s === m.initial ? " · inicial" : "") +
-    (m.finals.includes(s) ? " · final" : "");
-  const label = (t) => (t.input === null ? "ε" : JSON.stringify(t.input));
+    ((m.finals || []).includes(s) ? " · final" : "") +
+    (m.state_output && m.state_output[m.states.indexOf(s)]
+      ? " · out " + m.state_output[m.states.indexOf(s)]
+      : "");
+  const label = (t) => {
+    const input =
+      t.input === null
+        ? "ε"
+        : Array.isArray(t.input)
+          ? t.input.join(",")
+          : JSON.stringify(t.input);
+    if (t.output) return input + "/" + JSON.stringify(t.output);
+    if (t.pop)
+      return (
+        input +
+        "/" +
+        t.pop +
+        " → " +
+        (t.push && t.push.length ? t.push.join(" ") : "[]")
+      );
+    if (t.write) return input + " → " + t.write.join(",");
+    return input;
+  };
   const nav = (id, span, title) => {
     const fn = () => {
       selected = id;
@@ -207,9 +230,20 @@ function draw() {
       paint();
     };
     button($("table"), title, fn);
-    const g = svg(graph, "g", { "data-key": id });
+    const g = svg(graph, "g", {
+      "data-key": id,
+      tabindex: "0",
+      role: "button",
+      "aria-label": title,
+    });
     svg(g, "title", {}, title);
     g.onclick = fn;
+    g.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fn();
+      }
+    };
     return g;
   };
   graph.replaceChildren();
@@ -353,7 +387,7 @@ function draw() {
       stroke: "#243854",
       "stroke-width": 2,
     });
-    if (m.finals.includes(s))
+    if ((m.finals || []).includes(s))
       svg(g, "circle", {
         cx: x,
         cy: y,
@@ -428,15 +462,42 @@ function show() {
   if (result.word.length > f.index + 12) tape.append("…");
   if (!result.word.length) tape.append("ε · Palabra vacía");
   const names = f.active.map((i) => result.model.states[i]);
+  const memory = $("memory");
+  memory.replaceChildren();
+  if (f.output)
+    memory.append("Salida: " + (f.output.length ? f.output.join(" ") : "ε"));
+  if (result.model.stackAlphabet)
+    memory.append(
+      (memory.childNodes.length ? " · " : "") +
+        "Pila (tope a la derecha): " +
+        (f.stack && f.stack.length ? f.stack.join(" ") : "∅"),
+    );
+  if (f.tapes)
+    f.tapes.forEach((cells, t) => {
+      memory.append(
+        (memory.childNodes.length ? " · " : "") +
+          "Cinta " +
+          t +
+          " @" +
+          (f.heads ? f.heads[t] : 0) +
+          ": " +
+          cells.join(" "),
+      );
+    });
+  if (f.branches) memory.append(" · Ramas: " + f.branches);
+  if (f.witness)
+    memory.append(
+      " · Testigo: " + f.witness.map((i) => result.model.states[i]).join(" → "),
+    );
   statusLine(
-    text[f.outcome] +
+    (text[f.outcome] || f.outcome) +
       " · " +
       f.index +
       "/" +
       result.word.length +
       " · " +
       (names.join(", ") || "∅") +
-      (f.epsilon.length ? " · ε × " + f.epsilon.length : ""),
+      ((f.epsilon || []).length ? " · ε × " + f.epsilon.length : ""),
   );
   if (f.outcome !== "Running") pause();
 }
@@ -454,7 +515,7 @@ $("play").onclick = () => {
   if (!result?.frames) return;
   if (position === result.frames.length - 1) go(0);
   if (result.frames.length === 1) return;
-  $("play").textContent = "Ⅱ Pausar";
+  $("play").textContent = "Pausar";
   clock = setInterval(() => go(position + 1), +$("speed").value);
 };
 $("speed").onchange = () => {
@@ -567,6 +628,7 @@ $("file").onchange = async (e) => {
       name = file.name;
       src.value = s;
       zoom = 1;
+      $("limit").value = 4096;
       dirty = false;
       refresh();
     }
@@ -605,9 +667,23 @@ $("example").onchange = (e) => {
   name = id + ".salmon";
   src.value = bundle.examples[id];
   word.value =
-    { dfa: "101", enfa: "aa", nfa: "baba", tokens: 'open "end marker"' }[id] ||
+    {
+      dfa: "101",
+      enfa: "aa",
+      nfa: "baba",
+      tokens: 'open "end marker"',
+      mealy: "01",
+      moore: "101",
+      npda: "aabb",
+      dpda: "(())",
+      tm: "01",
+      ntm: "",
+      mtm: "ab",
+      "npda-cycle": "",
+    }[id] ||
     "";
   zoom = 1;
+  $("limit").value = 4096;
   dirty = false;
   refresh();
 };
@@ -629,9 +705,15 @@ $("export").onchange = async (e) => {
           " · " +
           f.active.map((i) => result.model.states[i]).join(", ") +
           " · ε × " +
-          f.epsilon.length +
+          (f.epsilon || []).length +
+          (f.output ? " · out " + f.output.join(" ") : "") +
+          (f.stack ? " · pila " + f.stack.join(" ") : "") +
+          (f.witness
+            ? " · testigo " +
+              f.witness.map((i) => result.model.states[i]).join(" → ")
+            : "") +
           " · " +
-          text[f.outcome],
+          (text[f.outcome] || f.outcome),
       ),
     ];
     download(

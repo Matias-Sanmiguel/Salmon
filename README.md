@@ -77,6 +77,8 @@ Rust 1.88 as its minimum. See the [CI matrix](.github/workflows/ci.yml) for test
 | macOS | Rust and Xcode Command Line Tools | `./target/debug/salmon check examples/dfa.salmon` |
 | Windows | Rust MSVC and Visual Studio C++ Build Tools | `.\target\debug\salmon.exe check examples/dfa.salmon` |
 
+On Windows, save automata as UTF-8. See [docs/windows.md](docs/windows.md) for BOM, UTF-16 and console pipes. On macOS, see [docs/macos.md](docs/macos.md) for quarantine and the two architecture ZIPs.
+
 ## Pick a machine
 
 | Kind | Transition rule | Try it |
@@ -111,9 +113,9 @@ salmon trace compact.salmon baba
 
 ## Project status
 
-1.0.0-rc.1 is a local release candidate for finite automata. It includes the
-visual simulator, a Rust API, JSON interchange and four transformations.
-Regex, graph editing, pushdown and Turing machines remain on the
+1.0.0 is the first stable local release for finite automata. This branch also
+implements Mealy, Moore, pushdown and Turing families locally; see
+[DSL 1.1](docs/language-spec-1.1.md). Regex and graph editing remain on the
 [roadmap](https://github.com/Matias-Sanmiguel/Salmon/issues/1).
 
 [MIT license](LICENSE) · [Changes](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Release checklist](docs/release.md) · [V1 scope](docs/estado-v1.md)
