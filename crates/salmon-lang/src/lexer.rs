@@ -24,6 +24,8 @@ pub(crate) enum TokenKind {
     Colon,
     Comma,
     Equals,
+    Slash,
+    Integer(u32),
     Newline,
     Eof,
 }
@@ -116,6 +118,25 @@ pub(crate) fn lex(source: &str) -> (Vec<Token>, Vec<Diagnostic>) {
             '=' => {
                 tokens.push(token(TokenKind::Equals, index, index + 1));
                 index += 1;
+            }
+            '/' if !rest.starts_with("//") => {
+                tokens.push(token(TokenKind::Slash, index, index + 1));
+                index += 1;
+            }
+            _ if character.is_ascii_digit() => {
+                let start = index;
+                index += 1;
+                while index < source.len() && source.as_bytes()[index].is_ascii_digit() {
+                    index += 1;
+                }
+                match source[start..index].parse::<u32>() {
+                    Ok(value) => tokens.push(token(TokenKind::Integer(value), start, index)),
+                    Err(_) => diagnostics.push(Diagnostic::error(
+                        "SYN001",
+                        "integer is too large",
+                        Span::new(start, index),
+                    )),
+                }
             }
             _ if is_identifier_start(character) => {
                 let start = index;

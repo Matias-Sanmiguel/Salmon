@@ -8,13 +8,18 @@ pub mod diagnostic;
 pub mod model;
 
 pub use diagnostic::{Diagnostic, Severity, Span, render_diagnostic};
-pub use model::{Automaton, AutomatonKind, StateId, Symbol, Transition};
+pub use model::{
+    AcceptMode, Automaton, AutomatonKind, Family, HeadMove, Machine, PdaEdge, Pushdown, StateId,
+    Symbol, TmEdge, Transducer, TransducerEdge, Transition, Turing,
+};
 
 mod ast;
 mod lexer;
 
 mod parser;
 
+mod family;
+mod machine_sim;
 mod semantic;
 
 mod simulation;
@@ -46,12 +51,37 @@ pub fn parse(source_name: &str, source: &str) -> Result<Automaton, Vec<Diagnosti
     }
 }
 
+/// Parse and validate any supported family. Finite automata keep [parse].
+pub fn parse_machine(source_name: &str, source: &str) -> Result<Machine, Vec<Diagnostic>> {
+    if source.len() > MAX_SOURCE {
+        return Err(vec![Diagnostic::error(
+            "LIM001",
+            "source exceeds 65536 bytes",
+            Span::new(0, 0),
+        )]);
+    }
+    let (tokens, mut diagnostics) = lexer::lex(source);
+    match parser::parse_tokens(&tokens) {
+        Ok(ast) if diagnostics.is_empty() => family::analyze_machine(ast),
+        Ok(_) => Err(diagnostics),
+        Err(mut parser_diagnostics) => {
+            diagnostics.append(&mut parser_diagnostics);
+            let _ = source_name;
+            Err(diagnostics)
+        }
+    }
+}
+
 /// Maximum source file size in bytes.
 pub const MAX_SOURCE: usize = 65536;
 mod format;
 /// Shared word tokenizer for the CLI and browser.
 pub mod input;
-pub use format::{emit, export_json, import_json, validate};
+pub use format::{
+    emit, emit_machine, export_json, export_machine_json, import_json, import_machine_json,
+    validate, validate_machine,
+};
+pub use machine_sim::{MachineSession, simulate_machine};
 mod report;
 pub use report::report;
 pub use simulation::{Frame, Limits, Outcome, Session};

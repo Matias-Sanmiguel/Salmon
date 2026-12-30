@@ -13,10 +13,38 @@ pub(crate) fn analyze(mut ast: AstAutomaton) -> Result<Automaton, Vec<Diagnostic
             AstItem::Initial { state, span } => analysis.collect_initial(state, span),
             AstItem::Final { states, span } => analysis.collect_finals(states, span),
             AstItem::State(state) => analysis.collect_state(state.name, state.transitions),
+            other => analysis.diagnostics.push(Diagnostic::error(
+                "SEM010",
+                "declaration is not valid for a finite automaton",
+                item_span(&other),
+            )),
         }
     }
 
     analysis.finish(ast)
+}
+
+pub(crate) fn item_span_public(item: &AstItem) -> Span {
+    item_span(item)
+}
+
+fn item_span(item: &AstItem) -> Span {
+    match item {
+        AstItem::Alphabet { span, .. }
+        | AstItem::Initial { span, .. }
+        | AstItem::Final { span, .. }
+        | AstItem::OutputAlphabet { span, .. }
+        | AstItem::StackAlphabet { span, .. }
+        | AstItem::StackStart { span, .. }
+        | AstItem::AcceptMode { span, .. }
+        | AstItem::AcceptStates { span, .. }
+        | AstItem::RejectStates { span, .. }
+        | AstItem::TapeAlphabet { span, .. }
+        | AstItem::Blank { span, .. }
+        | AstItem::Tapes { span, .. }
+        | AstItem::StateOutput { span, .. } => *span,
+        AstItem::State(state) => state.span,
+    }
 }
 
 #[derive(Default)]
@@ -194,7 +222,15 @@ impl Analysis {
             }
         }
 
-        self.validate_kind(ast.kind.value);
+        let Some(kind) = ast.kind.value.as_automaton_kind() else {
+            self.diagnostics.push(Diagnostic::error(
+                "SEM010",
+                "parse accepts only dfa, nfa and enfa",
+                ast.kind.span,
+            ));
+            return Err(self.diagnostics);
+        };
+        self.validate_kind(kind);
 
         if self.initial_count == 0 {
             self.diagnostics.push(Diagnostic::error(
@@ -217,7 +253,7 @@ impl Analysis {
 
         Ok(Automaton {
             name: ast.name.value,
-            kind: ast.kind.value,
+            kind,
             alphabet: self.alphabet.into_iter().map(Symbol).collect(),
             states: self.states.into_iter().map(StateId).collect(),
             initial: StateId(
