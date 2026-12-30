@@ -15,7 +15,9 @@ No implica cierre de issues en GitHub. Revisar los criterios individuales antes 
 
 ## Después de la primera versión
 
-Se propone diferir las operaciones avanzadas y regex (14–17), inspector de ramas,
-edición directa de grafos y lotes (24, 25, 28), nuevas familias (29–37),
+Las familias 29–36 tienen una implementación local en esta rama; el cierre
+de issues sigue fuera de este trabajo. Se propone diferir las operaciones
+avanzadas y regex (14–17), inspector de ramas, edición directa de grafos y
+lotes (24, 25, 28), familias especializadas (37),
 benchmarks formales (48), identidad visual completa (55) y trabajo académico
 (57–61). El issue 1 sigue como índice. La RC solo cubre autómatas finitos.

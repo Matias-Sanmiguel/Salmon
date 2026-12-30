@@ -1,0 +1,9 @@
+dpda bad {
+    alphabet: a
+    stack: Z
+    start: Z
+    accept: final
+    initial: q0
+    final: q0
+    q0: eps/Z=q0/Z, a/Z=q0/Z
+}

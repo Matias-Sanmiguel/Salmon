@@ -59,15 +59,15 @@ fn usage() -> ExitCode {
 }
 
 fn check(path: &OsString) -> ExitCode {
-    match load_automaton(path, 1) {
+    match load_machine(path, 1) {
         Ok(_) => ExitCode::SUCCESS,
         Err(status) => status,
     }
 }
 
 fn run(path: &OsString, input: &OsString) -> ExitCode {
-    let automaton = match load_automaton(path, 2) {
-        Ok(automaton) => automaton,
+    let machine = match load_machine(path, 2) {
+        Ok(machine) => machine,
         Err(status) => return status,
     };
 
@@ -82,7 +82,7 @@ fn run(path: &OsString, input: &OsString) -> ExitCode {
     if input.len() > 65536 {
         return output("Limit", 3);
     }
-    let input = match input::parse_input(input, &automaton.alphabet) {
+    let input = match input::parse_input(input, machine.alphabet()) {
         Ok(input) => input,
         Err(error) => {
             report_error!("ERROR: {error}");
@@ -90,20 +90,28 @@ fn run(path: &OsString, input: &OsString) -> ExitCode {
         }
     };
 
-    let Some(accepted) = evaluate(&automaton, &input) else {
-        return output("Limit", 3);
-    };
-    match write_one_shot_result(accepted, io::stdout().lock()) {
-        Ok(status) => status,
-        Err(error) => {
-            let detail = match error.kind() {
-                io::ErrorKind::BrokenPipe => "broken pipe".to_owned(),
-                _ => error.to_string(),
-            };
-            let _ = writeln!(io::stderr().lock(), "error: one-shot I/O: {detail}");
-            ExitCode::from(2)
-        }
+    match evaluate_machine(&machine, &input) {
+        Eval::Accept => match write_one_shot_result(true, io::stdout().lock()) {
+            Ok(status) => status,
+            Err(error) => one_shot_io(error),
+        },
+        Eval::Reject => match write_one_shot_result(false, io::stdout().lock()) {
+            Ok(status) => status,
+            Err(error) => one_shot_io(error),
+        },
+        Eval::Produced(text) => output(&text, 0),
+        Eval::Stuck => output("STUCK", 1),
+        Eval::Limit => output("Limit", 3),
     }
+}
+
+fn one_shot_io(error: io::Error) -> ExitCode {
+    let detail = match error.kind() {
+        io::ErrorKind::BrokenPipe => "broken pipe".to_owned(),
+        _ => error.to_string(),
+    };
+    let _ = writeln!(io::stderr().lock(), "error: one-shot I/O: {detail}");
+    ExitCode::from(2)
 }
 
 fn write_one_shot_result<W: Write>(accepted: bool, mut writer: W) -> io::Result<ExitCode> {
@@ -117,12 +125,12 @@ fn write_one_shot_result<W: Write>(accepted: bool, mut writer: W) -> io::Result<
 }
 
 fn run_interactive_command(path: &OsString) -> ExitCode {
-    let automaton = match load_automaton(path, 2) {
-        Ok(automaton) => automaton,
+    let machine = match load_machine(path, 2) {
+        Ok(machine) => machine,
         Err(status) => return status,
     };
 
-    match run_interactive(&automaton, io::stdin().lock(), io::stdout().lock()) {
+    match run_interactive(&machine, io::stdin().lock(), io::stdout().lock()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             report_error!("error: interactive I/O: {error}");
@@ -274,11 +282,11 @@ fn finish_utf16_line(
 }
 
 fn run_interactive<R: BufRead, W: Write>(
-    automaton: &salmon_lang::Automaton,
+    machine: &salmon_lang::Machine,
     mut reader: R,
     mut writer: W,
 ) -> io::Result<()> {
-    writeln!(writer, "Salmon — {}", automaton.name)?;
+    writeln!(writer, "Salmon — {}", machine.name())?;
 
     let encoding = detect_interactive_encoding(&mut reader)?;
     if matches!(
@@ -326,14 +334,16 @@ fn run_interactive<R: BufRead, W: Write>(
             return Ok(());
         }
 
-        match input::parse_input(line, &automaton.alphabet) {
+        match input::parse_input(line, machine.alphabet()) {
             Ok(input) => writeln!(
                 writer,
                 "{}",
-                match evaluate(automaton, &input) {
-                    Some(true) => "OK",
-                    Some(false) => "NOT",
-                    None => "Limit",
+                match evaluate_machine(machine, &input) {
+                    Eval::Accept => "OK".into(),
+                    Eval::Reject => "NOT".into(),
+                    Eval::Produced(text) => text,
+                    Eval::Stuck => "STUCK".into(),
+                    Eval::Limit => "Limit".into(),
                 }
             )?,
             Err(error) => writeln!(writer, "ERROR: {error}")?,
@@ -341,10 +351,7 @@ fn run_interactive<R: BufRead, W: Write>(
     }
 }
 
-fn load_automaton(
-    path: &OsString,
-    invalid_automaton_exit: u8,
-) -> Result<salmon_lang::Automaton, ExitCode> {
+fn load_source(path: &OsString) -> Result<(String, String), ExitCode> {
     let source = match read(path, salmon_lang::MAX_SOURCE) {
         Ok(source) => source,
         Err(error) => {
@@ -355,14 +362,21 @@ fn load_automaton(
             return Err(ExitCode::from(2));
         }
     };
-
     let source_name = Path::new(path)
         .file_name()
         .unwrap_or(path.as_os_str())
-        .to_string_lossy();
+        .to_string_lossy()
+        .into_owned();
+    Ok((source_name, source))
+}
 
-    match salmon_lang::parse(&source_name, &source) {
-        Ok(automaton) => Ok(automaton),
+fn load_machine(
+    path: &OsString,
+    invalid_automaton_exit: u8,
+) -> Result<salmon_lang::Machine, ExitCode> {
+    let (source_name, source) = load_source(path)?;
+    match salmon_lang::parse_machine(&source_name, &source) {
+        Ok(machine) => Ok(machine),
         Err(diagnostics) => {
             for diagnostic in diagnostics {
                 report_error!(
@@ -373,6 +387,17 @@ fn load_automaton(
             Err(ExitCode::from(invalid_automaton_exit))
         }
     }
+}
+
+fn load_automaton(
+    path: &OsString,
+    invalid_automaton_exit: u8,
+) -> Result<salmon_lang::Automaton, ExitCode> {
+    let machine = load_machine(path, invalid_automaton_exit)?;
+    machine.finite().cloned().ok_or_else(|| {
+        report_error!("error: this command accepts only dfa, nfa or enfa");
+        ExitCode::from(2)
+    })
 }
 
 const HELP: &str = "usage:
@@ -419,17 +444,17 @@ fn convert(cmd: &OsString, path: &OsString) -> ExitCode {
     let result = if cmd == "import" {
         read(path, 8 * 65536)
             .map_err(|e| e.to_string())
-            .and_then(|s| salmon_lang::import_json(&s))
-            .and_then(|m| salmon_lang::emit(&m))
+            .and_then(|s| salmon_lang::import_machine_json(&s))
+            .and_then(|m| salmon_lang::emit_machine(&m))
     } else {
-        let m = match load_automaton(path, 2) {
+        let m = match load_machine(path, 2) {
             Ok(m) => m,
             Err(e) => return e,
         };
         if cmd == "fmt" {
-            salmon_lang::emit(&m)
+            salmon_lang::emit_machine(&m)
         } else {
-            salmon_lang::export_json(&m)
+            salmon_lang::export_machine_json(&m)
         }
     };
     match result {
@@ -453,8 +478,8 @@ fn trace(path: &OsString, word: &OsString, steps: usize) -> ExitCode {
     };
     let r = salmon_lang::report(&source, w, steps);
     let code = match r["outcome"].as_str() {
-        Some("Accepted") => 0,
-        Some("Rejected") => 1,
+        Some("Accepted" | "Produced") => 0,
+        Some("Rejected" | "Stuck") => 1,
         Some("Limit") => 3,
         _ => 2,
     };
@@ -483,15 +508,52 @@ fn transform(cmd: &OsString, path: &OsString) -> ExitCode {
     }
 }
 
-fn evaluate(m: &salmon_lang::Automaton, word: &[salmon_lang::Symbol]) -> Option<bool> {
-    use salmon_lang::{Limits, Outcome, Session};
-    let mut session = Session::new(m, word, Limits::default()).ok()?;
+enum Eval {
+    Accept,
+    Reject,
+    Produced(String),
+    Stuck,
+    Limit,
+}
+
+fn evaluate_machine(machine: &salmon_lang::Machine, word: &[salmon_lang::Symbol]) -> Eval {
+    use salmon_lang::{Limits, MachineSession, Outcome, Session};
+    if let Some(automaton) = machine.finite() {
+        let mut session = match Session::new(automaton, word, Limits::default()) {
+            Ok(session) => session,
+            Err(_) => return Eval::Reject,
+        };
+        while session.current().outcome == Outcome::Running {
+            session.step();
+        }
+        return match session.current().outcome {
+            Outcome::Accepted => Eval::Accept,
+            Outcome::Rejected => Eval::Reject,
+            _ => Eval::Limit,
+        };
+    }
+    let mut session = match MachineSession::new(machine, word, Limits::default()) {
+        Ok(session) => session,
+        Err(_) => return Eval::Reject,
+    };
     while session.current().outcome == Outcome::Running {
         session.step();
     }
     match session.current().outcome {
-        Outcome::Accepted => Some(true),
-        Outcome::Rejected => Some(false),
-        _ => None,
+        Outcome::Accepted => Eval::Accept,
+        Outcome::Rejected => Eval::Reject,
+        Outcome::Produced => Eval::Produced(format_output(
+            session.current().output.as_deref().unwrap_or(&[]),
+        )),
+        Outcome::Stuck => Eval::Stuck,
+        _ => Eval::Limit,
+    }
+}
+
+fn format_output(symbols: &[String]) -> String {
+    if symbols.iter().all(|s| s.chars().count() == 1) {
+        symbols.concat()
+    } else {
+        symbols.join(" ")
     }
 }

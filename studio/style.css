@@ -310,6 +310,15 @@ details {
   font-weight: 700;
 }
 
+#memory {
+  padding: 0 12px 8px;
+  font: 14px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+#memory:empty { display: none; }
+
 #status {
   margin-left: auto;
   font-weight: 700;

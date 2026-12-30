@@ -1,0 +1,16 @@
+// MT determinista de una cinta: acepta si la entrada binaria termina en 1.
+tm ends_with_one {
+    alphabet: "0", "1"
+    tape: "0", "1", "_"
+    blank: "_"
+    initial: q0
+    accept: qA
+    reject: qR
+
+    q0: "0" = "0" / R / q0
+    q0: "1" = "1" / R / q1
+    q1: "0" = "0" / R / q0
+    q1: "1" = "1" / R / q1
+    q0: "_" = "_" / S / qR
+    q1: "_" = "_" / S / qA
+}

@@ -14,7 +14,7 @@ Un resultado inconcluso por presupuesto en `run` individual o `trace` imprime `L
 | Operación | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
 | check | Válido, sin salida | Modelo inválido | Uso o lectura | No se usa |
-| run con palabra | OK | NOT | Uso, modelo, lectura, escritura o notación inválidos | `Limit` por pasos, palabra o trabajo |
+| run con palabra | OK, o la salida de un transductor | NOT, o `STUCK` si falta una transición de Mealy/Moore | Uso, modelo, lectura, escritura o notación inválidos | `Limit` por pasos, palabra o trabajo |
 | run interactivo | :quit o fin de entrada | No se usa | Uso, modelo o E/S | No se usa; `Limit` queda en stdout |
 | trace | Aceptada | Rechazada | Uso, modelo o notación | `Limit` |
 | transformaciones | Fuente emitida | No se usa | Uso, modelo o rechazo de la operación | Límite de determinización |
@@ -106,6 +106,10 @@ Los códigos distinguen la categoría del problema.
 | `SEM004` | Se usó `eps` en un tipo que no es `enfa`. |
 | `SEM005` | Un AFD tiene una transición con más de un destino. |
 | `SEM006` | Falta una transición requerida para completar un AFD. |
+| `SEM008` | Conflicto de determinismo en DPDA o Turing determinista. |
+| `SEM009` | La aridad de una transición no coincide con el número de cintas. |
+| `SEM010` | Declaración incompatible con la familia. |
+| `SEM011` | Falta una salida de Mealy/Moore o un componente de pila. |
 
 Algunos errores de sintaxis se recuperan en un salto de línea o en `}` para
 informar varios problemas en una sola ejecución. Corregí primero el error más

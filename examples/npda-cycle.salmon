@@ -1,0 +1,12 @@
+// Ciclo epsilon junto a una rama que acepta la palabra vacía por estado final.
+npda epsilon_cycle {
+    alphabet: a
+    stack: Z
+    start: Z
+    accept: final
+    initial: q0
+    final: qA
+
+    q0: eps/Z=qLoop/Z, eps/Z=qA/Z
+    qLoop: eps/Z=qLoop/Z
+}

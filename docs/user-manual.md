@@ -1,6 +1,6 @@
 # Aprender Salmon 1.0
 
-[Inicio](../README.md) · [Terminal](cli.md) · [Gramática](language-spec-1.0.md) · [API Rust](api.md) · [Arquitectura](architecture.md)
+[Inicio](../README.md) · [Terminal](cli.md) · [Gramática 1.0](language-spec-1.0.md) · [Gramática 1.1](language-spec-1.1.md) · [API Rust](api.md) · [Arquitectura](architecture.md)
 [Abrir la guía visual de Studio](studio.md)
 
 
@@ -127,6 +127,14 @@ NOT
 En [enfa.salmon](../examples/enfa.salmon) el primer salto llega a
 `reading`, que todavía no es final. Por eso la palabra vacía se rechaza y
 `a` se acepta.
+
+## Familias 1.1
+
+Además de AFD, AFND y AFND-ε, esta rama lee `mealy`, `moore`, `npda`,
+`dpda`, `tm`, `ntm` y `mtm`. Los transductores imprimen la salida en lugar
+de `OK`. Probá `salmon run examples/mealy.salmon 01` y
+`salmon run examples/npda.salmon aabb`. El contrato está en la
+[especificación 1.1](language-spec-1.1.md).
 
 ## Para seguir
 

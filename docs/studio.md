@@ -8,7 +8,9 @@
 2. Tocá **Paso**. El primer 1 activa *odd*. **Anterior** vuelve a *even*. **Reproducir** recorre la palabra a la velocidad elegida y **Resultado** salta al final. **Reiniciar** vuelve al comienzo.
 3. Quitá el último 1. La edición descarta la ejecución anterior. Ahora el resultado es rechazo. Borrá toda la entrada para probar la palabra vacía.
 4. Elegí el ejemplo *epsilon*. Los saltos ε se agrupan antes del primer símbolo y después de cada paso. El contador muestra aristas recorridas, incluidos los ciclos. Escribí `eps` para consumir un símbolo literal.
-5. Hacé clic en un estado o etiqueta para seleccionar su código. Tab recorre también los nodos y aristas del grafo; Enter o Espacio los activa. La lista bajo el grafo sigue disponible. Una ubicación de diagnóstico abre la selección correspondiente. Al abrir un archivo o un ejemplo, **Máx. pasos** vuelve a 4096. Para inspeccionar un diagrama grande usá el zoom y desplazá el panel.
+5. Probá un ejemplo `mealy`, `npda` o `tm`. Debajo de la palabra aparecen la
+salida, la pila, las cintas, los cabezales y el número de ramas. Un `Limit`
+sigue siendo inconcluso. Hacé clic en un estado o etiqueta para seleccionar su código. Tab recorre también los nodos y aristas del grafo; Enter o Espacio los activa. La lista bajo el grafo sigue disponible. Una ubicación de diagnóstico abre la selección correspondiente. Al abrir un archivo o un ejemplo, **Máx. pasos** vuelve a 4096. Para inspeccionar un diagrama grande usá el zoom y desplazá el panel.
 
 ## Archivos y recuperación
 

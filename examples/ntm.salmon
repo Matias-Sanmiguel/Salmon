@@ -1,0 +1,12 @@
+// MT no determinista: una rama cicla y otra acepta la palabra vacía.
+ntm loop_or_accept {
+    alphabet: a
+    tape: a, "_"
+    blank: "_"
+    initial: q0
+    accept: qA
+    reject: qR
+
+    q0: "_" = "_" / S / [qLoop, qA]
+    qLoop: "_" = "_" / S / qLoop
+}

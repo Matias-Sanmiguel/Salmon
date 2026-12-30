@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.1.0 · Familias locales, sin publicar
+
+- Mealy, Moore, NPDA, DPDA, Turing de una cinta, NTM y MTM.
+- Transducción separada de aceptación. `Limit` distinto de rechazo.
+- CLI y Studio muestran salida, pila, cintas, cabezales y ramas.
+- Los archivos, sesiones y JSON 1.0 de autómatas finitos se conservan.
+
 ## 1.0.0 · Primera versión estable local
 
 - La sesión interactiva ignora BOM, recupera líneas que no son UTF-8 y acepta pipes UTF-16 con BOM.

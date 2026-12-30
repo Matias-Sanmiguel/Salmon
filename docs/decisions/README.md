@@ -32,3 +32,4 @@ Las decisiones previas a este registro se conservan en
 `docs/superpowers/specs/`; al modificarlas, capture la nueva decisión aquí.
 
 [0001 · Studio sin servidor](0001-studio.md)
+[0002 · Familias 1.1](0002-familias.md)
