@@ -10,6 +10,10 @@ pub enum Outcome {
     Rejected,
     Limit,
     Cancelled,
+    /// Transducer finished and produced an output sequence.
+    Produced,
+    /// Transducer halted on a missing transition. Distinct from rejection.
+    Stuck,
 }
 /// State and edge indices refer to the original model vectors.
 #[derive(Debug, Clone, Serialize)]
@@ -19,6 +23,18 @@ pub struct Frame {
     pub edges: Vec<usize>,
     pub epsilon: Vec<usize>,
     pub outcome: Outcome,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stack: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tapes: Vec<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heads: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branches: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub witness: Option<Vec<usize>>,
 }
 /// Bound consumed symbols and total work across all closures.
 #[derive(Debug, Clone, Copy)]
@@ -75,6 +91,12 @@ impl<'a> Session<'a> {
                 edges: vec![],
                 epsilon: vec![],
                 outcome: Outcome::Running,
+                output: None,
+                stack: vec![],
+                tapes: vec![],
+                heads: vec![],
+                branches: None,
+                witness: None,
             },
         };
         s.reset();
@@ -91,6 +113,12 @@ impl<'a> Session<'a> {
             edges: vec![],
             epsilon: vec![],
             outcome: Outcome::Running,
+            output: None,
+            stack: vec![],
+            tapes: vec![],
+            heads: vec![],
+            branches: None,
+            witness: None,
         };
         self.close(BTreeSet::from([self.ids[&self.machine.initial]]));
     }
